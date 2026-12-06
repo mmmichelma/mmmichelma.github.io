@@ -124,6 +124,8 @@ nav.tab button.on{color:var(--acc);font-weight:700}
  <div class="card" id="remCard"><h2>Erinnerung 🔔</h2>
   <p class="note">Jeden Abend zu einer zufälligen Zeit zwischen <b>18 und 22 Uhr</b> – aber nur, wenn du an dem Tag noch nichts geschrieben hast.</p>
   <div class="seg" id="remSeg"><button data-on="1">An</button><button data-on="0">Aus</button></div>
+  <label id="ptLbl" style="margin-top:14px">Benachrichtigung, wenn Luna geschrieben hat</label>
+  <div class="seg" id="ptSeg"><button data-on="1">An</button><button data-on="0">Aus</button></div>
   <button class="btn g" id="remTest">🔔 Test-Benachrichtigung senden</button>
   <p class="note" id="remMsg" style="text-align:center"></p>
  </div>
@@ -370,12 +372,18 @@ function markWritten(){
  if(E.some(e=>e.date===t&&(!me||e.who===me)))try{Android.markWritten(t)}catch(x){}
 }
 function remUI(){
- if(!hasRem()){$('remSeg').style.display='none';$('remTest').style.display='none';$('remMsg').textContent='Erinnerungen gibt es in der Android-App.';return}
+ if(!hasRem()){$('remSeg').style.display='none';$('ptSeg').style.display='none';$('ptLbl').style.display='none';$('remTest').style.display='none';$('remMsg').textContent='Erinnerungen gibt es in der Android-App.';return}
  let on=true;try{on=Android.isReminderOn()}catch(x){}
  document.querySelectorAll('#remSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.on==='1')===on));
  let next='';try{next=Android.nextReminder()}catch(x){}
  $('remMsg').textContent=on?(next?'Nächste Erinnerung: '+next:'Erinnerung ist an.'):'Erinnerung ist aus.';
+ const other=(typeof Sync!=='undefined'&&Sync.me)?(Sync.me==='Luna'?'Marc':'Luna'):'Luna';
+ $('ptLbl').textContent='Benachrichtigung, wenn '+other+' geschrieben hat';
+ let pt=true;try{pt=Android.isPartnerNotify()}catch(x){}
+ document.querySelectorAll('#ptSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.on==='1')===pt));
+ if(!(typeof Sync!=='undefined'&&Sync.on))$('ptLbl').textContent+=' (braucht Online-Sync)';
 }
+$('ptSeg').onclick=e=>{const b=e.target.closest('button');if(!b||!hasRem())return;try{Android.setPartnerNotify(b.dataset.on==='1')}catch(x){}remUI()};
 $('remSeg').onclick=e=>{const b=e.target.closest('button');if(!b||!hasRem())return;try{Android.setReminder(b.dataset.on==='1')}catch(x){}remUI()};
 $('remTest').onclick=()=>{if(!hasRem())return;try{Android.testReminder()}catch(x){}$('remMsg').textContent='Test gesendet – schau in deine Benachrichtigungen. Kommt nichts? Benachrichtigungen für die App in den Android-Einstellungen erlauben.'};
 
@@ -718,10 +726,11 @@ const Sync=(()=>{
    H=[H[0]+a,H[1]+bb,H[2]+c,H[3]+d,H[4]+e,H[5]+f,H[6]+g,H[7]+h].map(x=>x|0)}
   return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
  const roomFor=pw=>'pw_'+sha256('unser-tagebuch|'+pw.trim().toLowerCase());
+ function bridge(){try{if(window.Android&&Android.setSyncInfo)Android.setSyncInfo(C?JSON.stringify({u:C.u,k:C.k,r:C.r,me:C.me}):'')}catch(e){}}
  async function connect(c,me){
   C={u:c.u,k:c.k,r:c.r,pw:c.pw,me,last:'',ok:0};saveC();
   setQ([...new Set([...getQ(),...E.map(e=>e.id),...tombs()])]); // alles Lokale hochladen
-  $('syncMsg').textContent='Verbinde …';ui();await run();
+  bridge();$('syncMsg').textContent='Verbinde …';ui();await run();if(typeof remUI==='function')remUI();
   $('syncMsg').textContent=state==='on'?'✅ Verbunden!':'⚠️ '+err;startPoll();
   if(state!=='on'&&/verweigert|fehlt|ungültig/.test(err)){} // Daten bleiben lokal, nächster Versuch automatisch
  }
@@ -738,12 +747,12 @@ const Sync=(()=>{
  $('syncNow').onclick=()=>{$('syncMsg').textContent='';run()};
  let offArm=false;
  $('syncOffBtn').onclick=()=>{if(!offArm){offArm=true;$('syncOffBtn').textContent='Wirklich trennen? Nochmal tippen';setTimeout(()=>{offArm=false;$('syncOffBtn').textContent='Sync auf diesem Handy trennen'},3000);return}
-  C=null;saveC();clearInterval(poll);state='off';$('syncMsg').textContent='Getrennt. Deine Einträge bleiben auf dem Handy.';ui()};
+  C=null;saveC();bridge();clearInterval(poll);state='off';$('syncMsg').textContent='Getrennt. Deine Einträge bleiben auf dem Handy.';ui()};
  $('syncPill').onclick=()=>{if(C&&state!=='err'){run();return}document.querySelector('nav.tab button[data-v=mehr]').click();setTimeout(()=>$('syncCard').scrollIntoView({behavior:'smooth'}),50)};
  $('invSend').textContent='💌 '+(C&&C.me==='Luna'?'Marc':'Luna')+' einladen';
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C)run()});
  window.addEventListener('online',()=>{if(C)run()});
- return {start(){ui();if(C){run();startPoll()}},dirty,run,get on(){return !!C},get me(){return C?C.me:null}};
+ return {start(){ui();bridge();if(C){run();startPoll()}},dirty,run,get on(){return !!C},get me(){return C?C.me:null}};
 })();
 
 /* ---------- Start ---------- */

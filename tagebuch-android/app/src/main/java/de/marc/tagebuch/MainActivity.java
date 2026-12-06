@@ -79,7 +79,14 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
         Reminder.schedule(this);
+        PartnerWorker.start(this);
     }
+
+    @Override
+    protected void onResume() { super.onResume(); PartnerWorker.appVisible = true; }
+
+    @Override
+    protected void onPause() { super.onPause(); PartnerWorker.appVisible = false; }
 
     @Override
     protected void onNewIntent(Intent intent) {
@@ -170,6 +177,15 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface
+        public void setSyncInfo(String json) { PartnerWorker.setSyncInfo(MainActivity.this, json); }
+
+        @JavascriptInterface
+        public void setPartnerNotify(boolean on) { PartnerWorker.setOn(MainActivity.this, on); }
+
+        @JavascriptInterface
+        public boolean isPartnerNotify() { return PartnerWorker.isOn(MainActivity.this); }
+
         @JavascriptInterface
         public void markWritten(String date) { Reminder.markWritten(MainActivity.this, date); }
 

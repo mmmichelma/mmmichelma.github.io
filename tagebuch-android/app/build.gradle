@@ -6,11 +6,12 @@ android {
         applicationId 'de.marc.tagebuch'
         minSdk 24
         targetSdk 34
-        versionCode 11
-        versionName '1.10'
+        versionCode 12
+        versionName '1.11'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.work:work-runtime:2.9.1'
 }
